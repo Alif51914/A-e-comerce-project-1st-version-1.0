@@ -1,0 +1,30 @@
+{
+  "Next Page (npage)": {
+    "prefix": "npage",
+    "body": [
+      "const Page = () => {",
+      "  return (",
+      "    <div>$1</div>",
+      "  );",
+      "};",
+      "",
+      "export default Page;"
+    ],
+    "description": "Create a Next.js app page component (no \"use client\")"
+  },
+  "Next Page Client (npagec)": {
+    "prefix": "npagec",
+    "body": [
+      "\"use client\"",
+      "",
+      "const Page = () => {",
+      "  return (",
+      "    <div>$1</div>",
+      "  );",
+      "};",
+      "",
+      "export default Page;"
+    ],
+    "description": "Create a Next.js client page component with 'use client'"
+  }
+}

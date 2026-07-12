@@ -1,0 +1,8 @@
+{
+  "coderabbit.agentType": "Claude Code",
+  "workbench.editor.autoLockGroups": {
+    "default": true
+  },
+  "workbench.editor.decorations.colors": true,
+  "css.lint.unknownAtRules": "ignore"
+}

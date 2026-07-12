@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0A0A0A;
+  --foreground: #D4AF37;
+
+  /* Black Shades */
+  --surface: #1A1A1A;
+  --field: #242424;
+  --border: #333333;
+
+  /* Gold Shades */
+  --gold: #D4AF37;
+  --gold-light: #F4D03F;
+  --gold-dark: #B8960C;
+
+  /* Text Colors */
+  --text-gold: #D4AF37;
+  --text-silver: #C0C0C0;
+  --text-muted: #888888;
+
+  /* Font */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-border: var(--border);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-gold-dark: var(--gold-dark);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--background);
+  color: var(--text-silver);
+  font-family: var(--font-sans), Arial, sans-serif;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden; /* প্রিভেন্ট হরিজন্টাল স্ক্রল */
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text-gold);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0; /* ডিফল্ট মার্জিন রিমুভ */
+}
+
+/* Paragraphs */
+p {
+  color: var(--text-silver);
+  margin-bottom: 1rem;
+}
+
+/* Links - FIXED */
+a {
+  color: inherit; /* এটি আপনার বাটনের কালার প্রবলেম ফিক্স করবে */
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+/* শুধুমাত্র টেক্সট লিঙ্কের জন্য একটি ক্লাস রাখতে পারেন */
+.link-gold {
+  color: var(--text-gold);
+}
+.link-gold:hover {
+  color: var(--gold-light);
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold-dark);
+}
+
+/* Text Selection */
+::selection {
+  background-color: var(--gold);
+  color: #0A0A0A;
+}
+
+/* Focus */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* Custom Utility Classes */
+.bg-surface { background-color: var(--surface); }
+.bg-field { background-color: var(--field); }
+.border-custom { border-color: var(--border); }
+.text-gold { color: var(--text-gold); }
+.text-silver { color: var(--text-silver); }
+.text-muted { color: var(--text-muted); }
+
+/* Print */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+}
