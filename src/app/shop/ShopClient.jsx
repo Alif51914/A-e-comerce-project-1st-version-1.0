@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { FaSearch, FaTimes, FaFilter, FaSort, FaTag } from "react-icons/fa";
 
-export default function ShopPage() {
+export default function ShopClient() {
   const searchParams = useSearchParams();
   const categoryFromUrl = searchParams.get("category");
 
