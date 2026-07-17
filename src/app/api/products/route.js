@@ -1,9 +1,8 @@
 import connectDB from "@/config/database";
 import Product from "@/models/Product";
-import Category from "@/models/Category"; // ✅ populate কাজ করার জন্য দরকার
+import Category from "@/models/Category";
 import jwt from 'jsonwebtoken';
 
-// ✅ helper function for token verification (Cookie থেকে Token নেওয়ার জন্য আপডেট)
 const verifyToken = (request) => {
   try {
     const token = request.cookies.get("token")?.value;
@@ -21,17 +20,29 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search");
+    const category = searchParams.get("category");
+    const limit = parseInt(searchParams.get("limit")) || 10;
 
     let query = {};
+
     if (search) {
       query = {
         name: { $regex: search, $options: "i" }
       };
     }
 
-    const products = await Product.find(query).populate("category");
+    if (category) {
+      query.category = category;
+    }
+
+    const products = await Product.find(query)
+      .populate("category")
+      .limit(limit)
+      .lean();
+
     return Response.json({ success: true, data: products });
   } catch (error) {
+    console.error("GET Products Error:", error);
     return Response.json({ error: error.message }, { status: 500 });
   }
 }
@@ -40,13 +51,11 @@ export async function POST(request) {
   try {
     await connectDB();
 
-    // ✅ Cookie থেকে Token Verification
     const decoded = verifyToken(request);
     if (!decoded) {
       return Response.json({ error: "Unauthorized - Invalid or missing token" }, { status: 401 });
     }
 
-    // ✅ Check if user is admin
     if (decoded.role !== "admin") {
       return Response.json({ error: "Forbidden - Admin only" }, { status: 403 });
     }

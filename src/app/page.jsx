@@ -6,50 +6,46 @@ import Footer from "@/components/Footer";
 import Link from "next/link";
 
 export default function HomePage() {
-  const [allProducts, setAllProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/products")
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          const formattedProducts = data.data.map(product => ({
-            id: product._id,
-            _id: product._id,
-            name: product.name,
-            price: product.price,
-            images: product.images || [],
-            // ✅ Discount fields
-            discountType: product.discountType || null,
-            discountValue: product.discountValue || 0,
-            discountPrice: product.discountPrice || null,
-            category: product.category,
-            description: product.description,
-            stock: product.stock,
-            variants: product.variants || [],
-          }));
-          setAllProducts(formattedProducts);
-        }
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error("Error fetching products:", err);
-        setLoading(false);
-      });
+    fetchCategoriesWithProducts();
   }, []);
+
+  const fetchCategoriesWithProducts = async () => {
+    try {
+      const catRes = await fetch("/api/categories");
+      const catData = await catRes.json();
+
+      if (catData.success) {
+        const categoriesWithProducts = await Promise.all(
+          catData.data.map(async (category) => {
+            const prodRes = await fetch(`/api/products?category=${category._id}&limit=4`);
+            const prodData = await prodRes.json();
+            return {
+              ...category,
+              products: prodData.success ? prodData.data : []
+            };
+          })
+        );
+        setCategories(categoriesWithProducts);
+      }
+      setLoading(false);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      setLoading(false);
+    }
+  };
 
   if (loading) {
     return (
       <div className="w-full min-h-screen bg-[#0A0A0A]">
         <Banner />
-
-        {/* Loading Skeleton */}
         <div className="text-center py-12 xs:py-16 md:py-20">
           <div className="inline-block w-10 h-10 xs:w-12 xs:h-12 border-4 border-[#333333] border-t-[#D4AF37] rounded-full animate-spin"></div>
           <p className="text-[#C0C0C0] mt-3 xs:mt-4 text-sm xs:text-base md:text-lg">Loading products...</p>
         </div>
-
         <Footer />
       </div>
     );
@@ -59,7 +55,6 @@ export default function HomePage() {
     <div className="w-full min-h-screen bg-[#0A0A0A]">
       <Banner />
 
-      {/* Hero/Welcome Section */}
       <section className="py-8 xs:py-12 md:py-16 px-3 xs:px-4">
         <div className="max-w-7xl mx-auto text-center">
           <h1 className="text-2xl xs:text-3xl md:text-5xl font-bold text-[#D4AF37] mb-3 xs:mb-4">
@@ -72,32 +67,40 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Products Section */}
       <section className="py-8 xs:py-10 md:py-12 px-3 xs:px-4">
         <div className="max-w-7xl mx-auto">
-          {/* Section Header */}
-          <div className="text-center mb-8 xs:mb-10 md:mb-12">
-            <h2 className="text-xl xs:text-2xl md:text-4xl font-bold text-[#D4AF37] mb-2 xs:mb-3">
-              ✨ Our Products ✨
-            </h2>
-            <div className="w-16 xs:w-20 h-1 bg-[#D4AF37] mx-auto mb-3 xs:mb-4"></div>
-            <p className="text-[#888888] text-sm xs:text-base md:text-lg">
-              Explore our exclusive range
-            </p>
-          </div>
+          {categories.map((category) => (
+            <div key={category._id} className="mb-16">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl xs:text-2xl md:text-3xl font-bold text-[#D4AF37]">
+                  {category.name}
+                </h2>
+                <Link
+                  href={`/shop?category=${category._id}`}
+                  className="text-[#D4AF37] hover:text-[#C5A832] transition-colors font-medium text-sm flex items-center gap-1"
+                >
+                  See All Products
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </Link>
+              </div>
 
-          {/* Product Grid */}
-          <div className="bg-[#1A1A1A] border border-[#333333] rounded-2xl p-3 xs:p-4 md:p-8">
-            <ProductList products={allProducts} />
-          </div>
+              {category.products.length > 0 ? (
+                <div className="bg-[#1A1A1A] border border-[#333333] rounded-2xl p-3 xs:p-4 md:p-8">
+                  <ProductList products={category.products} />
+                </div>
+              ) : (
+                <p className="text-[#888888] text-sm">No products in this category yet.</p>
+              )}
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Features Section */}
       <section className="py-10 xs:py-12 md:py-16 px-3 xs:px-4 bg-[#1A1A1A]">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 xs:gap-8">
-            {/* Feature 1 */}
             <div className="text-center p-4 xs:p-6 rounded-xl border border-[#333333] hover:border-[#D4AF37] transition-all duration-300">
               <div className="w-12 h-12 xs:w-16 xs:h-16 bg-[#D4AF37] rounded-full flex items-center justify-center mx-auto mb-3 xs:mb-4">
                 <svg className="w-6 h-6 xs:w-8 xs:h-8 text-[#0A0A0A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,7 +111,6 @@ export default function HomePage() {
               <p className="text-[#888888] text-xs xs:text-sm">100% genuine perfumes and attars sourced directly</p>
             </div>
 
-            {/* Feature 2 */}
             <div className="text-center p-4 xs:p-6 rounded-xl border border-[#333333] hover:border-[#D4AF37] transition-all duration-300">
               <div className="w-12 h-12 xs:w-16 xs:h-16 bg-[#D4AF37] rounded-full flex items-center justify-center mx-auto mb-3 xs:mb-4">
                 <svg className="w-6 h-6 xs:w-8 xs:h-8 text-[#0A0A0A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,7 +121,6 @@ export default function HomePage() {
               <p className="text-[#888888] text-xs xs:text-sm">Quick and secure delivery across Bangladesh</p>
             </div>
 
-            {/* Feature 3 */}
             <div className="text-center p-4 xs:p-6 rounded-xl border border-[#333333] hover:border-[#D4AF37] transition-all duration-300">
               <div className="w-12 h-12 xs:w-16 xs:h-16 bg-[#D4AF37] rounded-full flex items-center justify-center mx-auto mb-3 xs:mb-4">
                 <svg className="w-6 h-6 xs:w-8 xs:h-8 text-[#0A0A0A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -133,7 +134,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA Section */}
       <section className="py-10 xs:py-12 md:py-16 px-3 xs:px-4">
         <div className="max-w-4xl mx-auto text-center bg-[#1A1A1A] border border-[#D4AF37] rounded-2xl p-6 xs:p-8 md:p-10">
           <h2 className="text-xl xs:text-2xl md:text-4xl font-bold text-[#D4AF37] mb-3 xs:mb-4">

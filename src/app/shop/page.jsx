@@ -1,10 +1,14 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { FaSearch, FaTimes, FaFilter, FaSort, FaTag } from "react-icons/fa";
 
 export default function ShopPage() {
+  const searchParams = useSearchParams();
+  const categoryFromUrl = searchParams.get("category");
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -12,25 +16,53 @@ export default function ShopPage() {
   const [sortBy, setSortBy] = useState("default");
   const [priceRange, setPriceRange] = useState({ min: "", max: "" });
   const [showMobileFilter, setShowMobileFilter] = useState(false);
+  const [allCategories, setAllCategories] = useState([]);
+  const [categoryName, setCategoryName] = useState("");
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch("/api/categories");
+      const data = await res.json();
+      if (data.success) {
+        setAllCategories(data.data);
+        if (categoryFromUrl) {
+          const cat = data.data.find(c => c._id === categoryFromUrl);
+          if (cat) {
+            setSelectedCategory(cat.name);
+            setCategoryName(cat.name);
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
 
   const fetchProducts = useCallback(async () => {
     try {
-      const res = await fetch("/api/products");
+      setLoading(true);
+      const url = categoryFromUrl
+        ? `/api/products?category=${categoryFromUrl}`
+        : "/api/products";
+
+      const res = await fetch(url);
       const data = await res.json();
-      // console.log("Products data:", data.data); // ✅ Console এ দেখুন
       setProducts(data.data || []);
     } catch (error) {
       console.error("Error fetching products:", error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [categoryFromUrl]);
 
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
 
-  // ✅ category এখন populate করা object, তাই p.category?.name ব্যবহার করা হচ্ছে
   const categories = ["all", ...new Set(products.map(p => p.category?.name).filter(Boolean))];
 
   const hasDiscount = (product) => {
@@ -45,24 +77,18 @@ export default function ShopPage() {
     return 0;
   };
 
-  // ✅ ইমেজ পাথ চেক করার ফাংশন (একাধিক ফিল্ড চেক করে)
   const getProductImage = (product) => {
     if (!product) return null;
-
-    // সম্ভাব্য ইমেজ ফিল্ডগুলো চেক করুন
     const possibleImageFields = ['image', 'images', 'img', 'photo', 'picture', 'thumbnail'];
-
     for (const field of possibleImageFields) {
       const value = product[field];
       if (value && typeof value === 'string' && value.trim() !== '') {
         return value;
       }
-      // যদি array হয় (যেমন: images[0])
       if (Array.isArray(value) && value.length > 0 && value[0]) {
         return value[0];
       }
     }
-
     return null;
   };
 
@@ -75,7 +101,7 @@ export default function ShopPage() {
   };
 
   const filteredProducts = products
-    .filter(p => selectedCategory === "all" || p.category?.name === selectedCategory) // ✅ ঠিক করা হলো
+    .filter(p => selectedCategory === "all" || p.category?.name === selectedCategory)
     .filter(p => p.name && p.name.toLowerCase().includes(searchQuery.toLowerCase()))
     .filter(p => {
       const displayPrice = hasDiscount(p) ? p.discountPrice : p.price;
@@ -98,6 +124,8 @@ export default function ShopPage() {
     setSelectedCategory("all");
     setSortBy("default");
     setPriceRange({ min: "", max: "" });
+    window.history.pushState({}, "", "/shop");
+    setCategoryName("");
   };
 
   if (loading) {
@@ -114,14 +142,16 @@ export default function ShopPage() {
   return (
     <div className="min-h-screen bg-[#0A0A0A]">
       <div className="container mx-auto px-3 xs:px-4 py-6 xs:py-8 md:py-10">
-        {/* Header */}
         <div className="text-center mb-8 xs:mb-10 md:mb-12">
-          <h1 className="text-2xl xs:text-3xl md:text-5xl font-bold text-[#D4AF37] mb-2 xs:mb-3">Our Products</h1>
+          <h1 className="text-2xl xs:text-3xl md:text-5xl font-bold text-[#D4AF37] mb-2 xs:mb-3">
+            {categoryName ? categoryName : "Our Products"}
+          </h1>
           <div className="w-16 xs:w-20 md:w-24 h-1 bg-[#D4AF37] mx-auto mb-3 xs:mb-4"></div>
-          <p className="text-[#888888] text-sm xs:text-base md:text-lg">Explore our exclusive collection</p>
+          <p className="text-[#888888] text-sm xs:text-base md:text-lg">
+            {categoryName ? `Explore our ${categoryName} collection` : "Explore our exclusive collection"}
+          </p>
         </div>
 
-        {/* Search Bar */}
         <div className="mb-6 xs:mb-8 max-w-2xl mx-auto">
           <div className="relative">
             <FaSearch className="absolute left-3 xs:left-4 top-1/2 -translate-y-1/2 text-[#888888] w-4 h-4 xs:w-5 xs:h-5" />
@@ -143,7 +173,6 @@ export default function ShopPage() {
           </div>
         </div>
 
-        {/* Mobile Filter Toggle */}
         <button
           onClick={() => setShowMobileFilter(!showMobileFilter)}
           className="md:hidden w-full mb-4 xs:mb-6 bg-[#1A1A1A] border border-[#333333] text-[#D4AF37] px-3 xs:px-4 py-2.5 xs:py-3 rounded-xl flex items-center justify-center gap-2 hover:border-[#D4AF37] transition-all text-xs xs:text-sm"
@@ -152,36 +181,53 @@ export default function ShopPage() {
           {showMobileFilter ? "Hide Filters" : "Show Filters"}
         </button>
 
-        {/* Filter Row */}
         <div className={`${showMobileFilter ? 'block' : 'hidden'} md:block mb-6 xs:mb-8`}>
           <div className="bg-[#1A1A1A] border border-[#333333] rounded-2xl p-3 xs:p-4 md:p-6">
             <div className="flex flex-col xs:flex-row flex-wrap gap-3 xs:gap-4 items-stretch xs:items-end">
-              {/* Category Filter */}
               <div className="flex-1 min-w-0 xs:min-w-[200px]">
                 <label className="block text-[#888888] text-xs xs:text-sm mb-1.5 xs:mb-2 font-medium">
                   <FaTag className="inline mr-1 xs:mr-2 text-[#D4AF37]" size={10} />
                   Category
                 </label>
                 <div className="flex gap-1.5 xs:gap-2 flex-wrap">
-                  {categories.map((cat) => (
+                  <button
+                    onClick={() => {
+                      setSelectedCategory("all");
+                      setCategoryName("");
+                      window.history.pushState({}, "", "/shop");
+                    }}
+                    className={`px-2.5 xs:px-3 md:px-4 py-1.5 xs:py-2 rounded-lg text-xs xs:text-sm font-medium transition-all duration-300 ${
+                      selectedCategory === "all"
+                        ? "bg-[#D4AF37] text-[#0A0A0A] shadow-lg shadow-[#D4AF37]/20"
+                        : "bg-[#242424] text-[#888888] hover:text-[#D4AF37] border border-[#333333] hover:border-[#D4AF37]"
+                    }`}
+                  >
+                    All Products
+                  </button>
+                  {categories.filter(c => c !== "all").map((cat) => (
                     <button
                       key={cat}
-                      onClick={() => setSelectedCategory(cat)}
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        setCategoryName(cat);
+                        const catObj = allCategories.find(c => c.name === cat);
+                        if (catObj) {
+                          window.history.pushState({}, "", `/shop?category=${catObj._id}`);
+                        }
+                      }}
                       className={`px-2.5 xs:px-3 md:px-4 py-1.5 xs:py-2 rounded-lg text-xs xs:text-sm font-medium transition-all duration-300 ${
                         selectedCategory === cat
                           ? "bg-[#D4AF37] text-[#0A0A0A] shadow-lg shadow-[#D4AF37]/20"
                           : "bg-[#242424] text-[#888888] hover:text-[#D4AF37] border border-[#333333] hover:border-[#D4AF37]"
                       }`}
                     >
-                      {cat === "all" ? "All Products" : (cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : "Other")}
+                      {cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : "Other"}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Sort & Price Row */}
               <div className="flex flex-col xs:flex-row gap-3 xs:gap-4">
-                {/* Sort */}
                 <div className="min-w-[130px] xs:min-w-[150px]">
                   <label className="block text-[#888888] text-xs xs:text-sm mb-1.5 xs:mb-2 font-medium">
                     <FaSort className="inline mr-1 xs:mr-2 text-[#D4AF37]" size={10} />
@@ -200,7 +246,6 @@ export default function ShopPage() {
                   </select>
                 </div>
 
-                {/* Price Range */}
                 <div className="min-w-[160px] xs:min-w-[200px]">
                   <label className="block text-[#888888] text-xs xs:text-sm mb-1.5 xs:mb-2 font-medium">
                     <FaFilter className="inline mr-1 xs:mr-2 text-[#D4AF37]" size={10} />
@@ -225,7 +270,6 @@ export default function ShopPage() {
                   </div>
                 </div>
 
-                {/* Reset Button */}
                 <div className="flex items-end">
                   <button
                     onClick={handleReset}
@@ -239,7 +283,6 @@ export default function ShopPage() {
           </div>
         </div>
 
-        {/* Result Count */}
         <div className="flex items-center justify-between mb-6 xs:mb-8">
           <p className="text-[#888888] text-xs xs:text-sm">
             <span className="text-[#D4AF37] font-bold text-sm xs:text-lg">{filteredProducts.length}</span> product{filteredProducts.length !== 1 ? "s" : ""} found
@@ -251,7 +294,6 @@ export default function ShopPage() {
           )}
         </div>
 
-        {/* Products Grid */}
         {filteredProducts.length === 0 ? (
           <div className="text-center py-12 xs:py-16 md:py-20">
             <div className="text-4xl xs:text-5xl md:text-6xl mb-3 xs:mb-4">🔍</div>
@@ -266,7 +308,6 @@ export default function ShopPage() {
         ) : (
           <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 xs:gap-4 md:gap-6">
             {filteredProducts.map((product) => {
-              // ✅ getProductImage ব্যবহার করুন
               const imageUrl = getProductImage(product);
               const hasValidImage = isValidImage(imageUrl);
 
@@ -274,23 +315,21 @@ export default function ShopPage() {
                 <Link href={`/shop/products/${product._id}`} key={product._id} className="group">
                   <div className="bg-[#1A1A1A] border border-[#333333] hover:border-[#D4AF37] rounded-xl p-3 xs:p-4 shadow-lg hover:shadow-[0_4px_20px_rgba(212,175,55,0.15)] transition-all duration-300 transform hover:-translate-y-1 relative">
 
-                    {/* Discount Badge */}
                     {hasDiscount(product) && (
                       <div className="absolute top-2 xs:top-3 left-2 xs:left-3 z-10 bg-[#0A0A0A] text-[#D4AF37] text-[10px] xs:text-xs font-bold px-2 xs:px-3 py-1 xs:py-1.5 rounded-full border border-[#D4AF37]">
                         -{discountPercentage(product)}%
                       </div>
                     )}
 
-                    {/* ✅ Product Image - এখন কাজ করবে */}
                     <div className="relative w-full h-36 xs:h-44 md:h-48 mb-3 xs:mb-4 bg-[#0A0A0A] rounded-lg overflow-hidden">
                       {hasValidImage ? (
-                            <Image
-                              src={imageUrl}
-                              alt={product.name || "Product"}
-                              fill
-                              sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                              className="object-contain p-3 xs:p-4 group-hover:scale-110 transition-transform duration-500"
-                            />
+                        <Image
+                          src={imageUrl}
+                          alt={product.name || "Product"}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                          className="object-contain p-3 xs:p-4 group-hover:scale-110 transition-transform duration-500"
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center bg-[#1A1A1A]">
                           <div className="text-center">
@@ -301,12 +340,10 @@ export default function ShopPage() {
                       )}
                     </div>
 
-                    {/* Product Info */}
                     <h3 className="font-bold text-[#D4AF37] group-hover:text-[#F4D03F] transition-colors duration-300 mb-1 text-sm xs:text-base">
                       {product.name || "Unnamed Product"}
                     </h3>
 
-                    {/* Price */}
                     {hasDiscount(product) ? (
                       <div className="flex items-center gap-1 xs:gap-2 mt-1 xs:mt-2 mb-1 xs:mb-2">
                         <span className="text-[#D4AF37] font-bold text-base xs:text-lg">
@@ -322,14 +359,12 @@ export default function ShopPage() {
                       </p>
                     )}
 
-                    {/* Category Badge */}
                     {product.category?.name && (
                       <p className="text-[10px] xs:text-xs text-[#888888] capitalize mb-2 xs:mb-3 bg-[#242424] inline-block px-2 xs:px-3 py-0.5 xs:py-1 rounded-full">
                         {product.category.name}
                       </p>
                     )}
 
-                    {/* Add to Cart Button */}
                     <button className="w-full bg-[#D4AF37] text-[#0A0A0A] font-bold px-3 xs:px-4 py-2 xs:py-3 rounded-lg hover:bg-[#F4D03F] transition-all duration-300 transform hover:scale-[1.02] uppercase tracking-wider text-[10px] xs:text-sm">
                       Add to Cart
                     </button>
